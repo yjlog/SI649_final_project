@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinematic Tracker - Advanced Matrix</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <style>
+        body, html { margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; background-color: #000; color: #fff; overflow-x: hidden; scroll-behavior: smooth; }
+        
+        .title { font-size: 3rem; text-transform: uppercase; letter-spacing: 3px; color: #00f0ff; text-shadow: 0 0 20px rgba(0, 240, 255, 0.5); margin-bottom: 20px; text-align: center;}
+        .input-group { display: flex; gap: 20px; margin-bottom: 20px; z-index: 10;}
+        input { padding: 18px; font-size: 18px; width: 300px; border-radius: 40px; border: 2px solid rgba(0, 240, 255, 0.4); background: rgba(0, 0, 0, 0.5); color: #fff; text-align: center; outline: none; transition: 0.3s; }
+        input:focus { border-color: #00f0ff; box-shadow: 0 0 20px rgba(0, 240, 255, 0.3); }
+        button.action-btn { padding: 18px 50px; font-size: 16px; background: #00f0ff; color: #000; border: none; border-radius: 40px; cursor: pointer; font-weight: bold; text-transform: uppercase; transition: 0.3s; z-index: 10;}
+        button.action-btn:hover { background: #fff; box-shadow: 0 0 30px #fff; }
+
+        .story-section { width: 100vw; height: 100vh; position: relative; background-size: cover; background-position: center; background-attachment: fixed; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 1; }
+        .content-box { position: relative; z-index: 2; text-align: center; background: rgba(10, 15, 25, 0.75); border: 1px solid rgba(255, 255, 255, 0.1); padding: 50px 80px; border-radius: 20px; backdrop-filter: blur(15px); max-width: 800px; box-shadow: 0 30px 60px rgba(0,0,0,0.8); opacity: 0; transform: translateY(50px); }
+        
+        #hero-content { opacity: 1; transform: translateY(0); display: flex; flex-direction: column; align-items: center; }
+        
+        .scroll-indicator { position: absolute; bottom: 40px; z-index: 10; display: flex; flex-direction: column; align-items: center; opacity: 0.7; animation: bounce 2s infinite; }
+        .scroll-indicator span { font-size: 12px; letter-spacing: 2px; color: #00f0ff; margin-bottom: 10px; text-transform: uppercase;}
+        .scroll-indicator div { width: 20px; height: 20px; border-right: 2px solid #00f0ff; border-bottom: 2px solid #00f0ff; transform: rotate(45deg); }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-15px); } 60% { transform: translateY(-7px); } }
+
+        #top-path-bar { position: fixed; top: -150px; left: 0; width: 100vw; height: 140px; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(10px); z-index: 100; border-bottom: 1px solid rgba(0, 240, 255, 0.2); display: flex; align-items: center; justify-content: flex-start; padding: 0 5vw; overflow-x: auto; box-sizing: border-box; transition: top 0.5s ease; }
+        .path-node { display: flex; flex-direction: column; align-items: center; opacity: 0; transform: scale(0.8); transition: 0.5s; min-width: 100px;}
+        .path-node img { width: 60px; height: 60px; border-radius: 50%; border: 2px solid #555; object-fit: cover; margin-bottom: 8px; transition: border-color 0.3s;}
+        .path-node .actor-name { font-size: 12px; font-weight: bold; color: #aaa; text-align: center; text-transform: uppercase; }
+        .path-link { display: flex; flex-direction: column; align-items: center; margin: 0 15px; opacity: 0; min-width: 120px; margin-top: -20px;}
+        .path-link .movie-name { font-size: 11px; color: #feca57; margin-bottom: 5px; text-align: center; white-space: nowrap; }
+        .path-link .line { width: 100%; height: 2px; background: linear-gradient(90deg, #555, #feca57, #555); }
+        .path-node.active { opacity: 1; transform: scale(1); }
+        .path-node.active img { border-color: #00f0ff; box-shadow: 0 0 15px rgba(0, 240, 255, 0.5); }
+        .path-node.final img { border-color: #feca57; box-shadow: 0 0 20px rgba(254, 202, 87, 0.6); }
+        .path-link.active { opacity: 1; }
+        .path-link.active .line { background: linear-gradient(90deg, #00f0ff, #feca57, #00f0ff); box-shadow: 0 0 10px #00f0ff; }
+
+        .step-badge { display: inline-block; padding: 8px 16px; background: rgba(0, 240, 255, 0.15); color: #00f0ff; border-radius: 20px; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 25px; border: 1px solid rgba(0, 240, 255, 0.3); }
+        .main-text { font-size: 28px; line-height: 1.6; color: #e0e0e0; margin-bottom: 25px; }
+        .highlight { color: #00f0ff; font-weight: bold; font-size: 32px; }
+        .movie-hl { color: #feca57; font-style: italic; }
+        
+        .actor-profile { margin-top: 25px; padding: 15px 20px; border-left: 4px solid #00f0ff; background: rgba(0, 240, 255, 0.05); text-align: left; font-size: 14px; line-height: 1.5; color: #ccc; font-family: 'Courier New', Courier, monospace; }
+        .actor-profile span { color: #fff; font-weight: bold; display: block; margin-bottom: 8px; font-size: 14px; letter-spacing: 1px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 5px; }
+
+        #return-btn { position: fixed; bottom: 30px; right: 30px; z-index: 1000; background: rgba(0, 0, 0, 0.6); border: 1px solid #00f0ff; color: #00f0ff; padding: 12px 24px; border-radius: 30px; cursor: pointer; font-weight: bold; backdrop-filter: blur(5px); transition: 0.3s; opacity: 0; pointer-events: none; }
+        #return-btn.visible { opacity: 1; pointer-events: auto; }
+        #return-btn:hover { background: #00f0ff; color: #000; }
+        
+        #loading-overlay { position: fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.9); z-index: 9999; display:none; justify-content:center; align-items:center; color:#00f0ff; font-size: 24px; font-weight:bold; letter-spacing: 2px;}
+
+        body.embedded-frame .story-section { background-attachment: scroll; }
+        body.embedded-frame #return-btn { right: 18px; bottom: 18px; }
+    </style>
+</head>
+<body>
+
+    <div id="loading-overlay">CALCULATING PATHWAY AND RETRIEVING DOSSIERS...</div>
+    <button id="return-btn" onclick="resetToTop()">START NEW SCAN</button>
+
+    <div id="top-path-bar"></div>
+
+    <div id="main-scroll-container">
+        
+        <div class="story-section" id="hero-section" style="background-image: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2000&auto=format&fit=crop');">
+            <div class="overlay" style="background: rgba(0, 0, 0, 0.5);"></div>
+            <div class="content-box" id="hero-content">
+                <h1 class="title">Cinematic Matrix</h1>
+                <p style="color: #aaa; font-size: 16px; margin-bottom: 30px; letter-spacing: 1px;">Trace the invisible threads between any two entities in the network.</p>
+                
+                <div class="input-group">
+                    <input type="text" id="start-input" placeholder="Start (e.g. Tom Holland)" autocomplete="off">
+                    <input type="text" id="end-input" placeholder="Target (e.g. Keanu Reeves)" autocomplete="off">
+                </div>
+                <button class="action-btn" onclick="executeCustomScan()">Initiate Scan</button>
+            </div>
+            
+            <div class="scroll-indicator" id="hero-scroll-indicator">
+                <span>Or scroll for example</span>
+                <div></div>
+            </div>
+        </div>
+
+        <div class="story-section" id="example-intro-section" style="background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2000&auto=format&fit=crop');">
+            <div class="overlay" style="background: rgba(0, 0, 0, 0.75);"></div>
+            <div class="content-box box-intro" style="opacity: 1; transform: translateY(0);">
+                <div class="step-badge" style="background: transparent; border-color: #feca57; color: #feca57;">Demonstration Protocol</div>
+                <div class="main-text">
+                    Establishing connection between: <br><br>
+                    <span class="highlight">Mia Tyler</span> <br>
+                    <span style="font-size: 18px; color: #888;">AND</span> <br>
+                    <span class="highlight" style="color: #feca57;">Elon Musk</span>
+                </div>
+                <p style="color: #aaa; font-size: 14px; margin-top: 20px;">System ready. The connection is not obvious, but the math does not lie.</p>
+            </div>
+            
+            <div class="scroll-indicator">
+                <span>Scroll to trace connection</span>
+                <div></div>
+            </div>
+        </div>
+
+        <div id="dynamic-sections"></div>
+
+    </div>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        const bgImages = [
+            'https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=2000&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=80&w=2000&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?q=80&w=2000&auto=format&fit=crop'
+        ];
+
+        function pickMovieBackground(movieItem, fallbackIndex = 0) {
+            if (movieItem && movieItem.backdrop_url) {
+                return movieItem.backdrop_url;
+            }
+            return bgImages[fallbackIndex % bgImages.length];
+        }
+
+        function buildFallbackAvatar(name) {
+            return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=feca57&color=000&size=150`;
+        }
+
+        function renderScene(pathHTML, sectionsHTML, totalSteps) {
+            const pathBar = document.getElementById('top-path-bar');
+            const sectionsContainer = document.getElementById('dynamic-sections');
+
+            pathBar.innerHTML = pathHTML;
+            sectionsContainer.innerHTML = sectionsHTML;
+
+            ScrollTrigger.refresh();
+
+            gsap.to('.box-0', {
+                opacity: 1, y: 0, duration: 1, ease: "power3.out",
+                scrollTrigger: { trigger: `.trigger-section-0`, start: "top 60%", toggleActions: "play none none reverse" }
+            });
+
+            for (let i = 0; i <= totalSteps; i++) {
+                if(i > 0) {
+                    gsap.to(`.box-${i}`, {
+                        opacity: 1, y: 0, duration: 1, ease: "power3.out",
+                        scrollTrigger: { trigger: `.trigger-section-${i}`, start: "top 60%", toggleActions: "play none none reverse" }
+                    });
+                    gsap.to(`#nav-link-${i}`, {
+                        opacity: 1, duration: 0.5,
+                        scrollTrigger: { trigger: `.trigger-section-${i}`, start: "top 50%", toggleActions: "play none none reverse" }
+                    });
+                }
+
+                ScrollTrigger.create({
+                    trigger: `.trigger-section-${i}`,
+                    start: "top 50%",
+                    onEnter: () => {
+                        if(i > 0) document.getElementById(`nav-link-${i}`).classList.add('active');
+                        document.getElementById(`nav-node-${i}`).classList.add('active');
+
+                        const node = document.getElementById(`nav-node-${i}`);
+                        node.scrollIntoView({behavior: "smooth", inline: "center", block: "nearest"});
+                    },
+                    onLeaveBack: () => {
+                        if(i > 0) document.getElementById(`nav-link-${i}`).classList.remove('active');
+                        document.getElementById(`nav-node-${i}`).classList.remove('active');
+                    }
+                });
+            }
+        }
+
+        function renderMissingEntityExperience(data, startName, targetName) {
+            const missingNamesText = data.missing_names.join(' / ');
+            const pathHTML = `
+                <div class="path-node active final" id="nav-node-0">
+                    <img src="${buildFallbackAvatar(missingNamesText)}" alt="missing entity">
+                    <div class="actor-name">${missingNamesText}</div>
+                </div>
+            `;
+
+            const sectionsHTML = `
+                <div class="story-section trigger-section-0" style="background-image: url('${bgImages[0]}')">
+                    <div class="overlay"></div>
+                    <div class="content-box box-0" style="opacity: 1; transform: translateY(0);">
+                        <div class="step-badge" style="color: #000; background: #feca57;">${data.headline}</div>
+                        <div class="main-text">
+                            Archive scan failed for <span class="highlight" style="color: #feca57;">${missingNamesText}</span>.
+                        </div>
+                        <div class="actor-profile">
+                            <span>DATABASE COMEDY MODE</span>
+                            ${data.message}
+                        </div>
+                        <div style="color: #fff; font-size: 18px; margin-top: 18px; line-height: 1.6;">
+                            Try another query. The archive may be napping, but it is not hostile.
+                        </div>
+                    </div>
+                    <div class="scroll-indicator"><span>System humor detected</span><div></div></div>
+                </div>
+            `;
+
+            renderScene(pathHTML, sectionsHTML, 0);
+        }
+
+        async function renderConnectionLostExperience(data) {
+            const [startBio, endBio] = await Promise.all([
+                fetchActorBio(data.start_actor),
+                fetchActorBio(data.end_actor)
+            ]);
+
+            const pathHTML = `
+                <div class="path-node" id="nav-node-0">
+                    <img src="${buildFallbackAvatar(data.start_actor)}" alt="actor">
+                    <div class="actor-name">${data.start_actor}</div>
+                </div>
+                <div class="path-link" id="nav-link-1">
+                    <div class="movie-name">SIGNAL DRIFT</div>
+                    <div class="line"></div>
+                </div>
+                <div class="path-node" id="nav-node-1">
+                    <img src="${buildFallbackAvatar('relay ghost')}" alt="relay">
+                    <div class="actor-name">RELAY GHOST</div>
+                </div>
+                <div class="path-link" id="nav-link-2">
+                    <div class="movie-name">CONNECTION LOST</div>
+                    <div class="line"></div>
+                </div>
+                <div class="path-node final" id="nav-node-2">
+                    <img src="${buildFallbackAvatar(data.end_actor)}" alt="actor">
+                    <div class="actor-name">${data.end_actor}</div>
+                </div>
+            `;
+
+            const sectionsHTML = `
+                <div class="story-section trigger-section-0" style="background-image: url('${bgImages[0]}')">
+                    <div class="overlay"></div>
+                    <div class="content-box box-0" style="opacity: 1; transform: translateY(0);">
+                        <div class="step-badge">Origin Signal</div>
+                        <div class="main-text">Subject <span class="highlight">${data.start_actor}</span> is broadcasting on an isolated channel.</div>
+                        <div class="actor-profile">
+                            <span>SUBJECT ARCHIVE</span>
+                            ${startBio}
+                        </div>
+                    </div>
+                    <div class="scroll-indicator"><span>Scan the first signal</span><div></div></div>
+                </div>
+                <div class="story-section trigger-section-1" style="background-image: url('${bgImages[1]}')">
+                    <div class="overlay"></div>
+                    <div class="content-box box-1" style="opacity: 0; transform: translateY(50px);">
+                        <div class="step-badge">Target Signal</div>
+                        <div class="main-text">Subject <span class="highlight">${data.end_actor}</span> is still visible on a different coordinate plane.</div>
+                        <div class="actor-profile">
+                            <span>TARGET ARCHIVE</span>
+                            ${endBio}
+                        </div>
+                    </div>
+                    <div class="scroll-indicator"><span>Follow the drift</span><div></div></div>
+                </div>
+                <div class="story-section trigger-section-2" style="background-image: url('${bgImages[2]}')">
+                    <div class="overlay"></div>
+                    <div class="content-box box-2" style="opacity: 0; transform: translateY(50px); border-color: #feca57; box-shadow: 0 30px 60px rgba(254, 202, 87, 0.2);">
+                        <div class="step-badge" style="color: #000; background: #feca57;">${data.headline}</div>
+                        <div class="main-text">
+                            <span class="highlight" style="color: #feca57;">Connection lost</span> between these two stars.
+                        </div>
+                        <div class="actor-profile">
+                            <span>RELATIVITY NOTE</span>
+                            ${data.message}
+                        </div>
+                        <div style="color: #fff; font-size: 20px; font-weight: bold; margin-top: 20px; line-height: 1.6;">
+                            The link is offline for now, but future synchronization still looks possible.
+                        </div>
+                    </div>
+                    <div class="scroll-indicator"><span>Await next sync</span><div></div></div>
+                </div>
+            `;
+
+            renderScene(pathHTML, sectionsHTML, 2);
+        }
+
+        async function fetchActorBio(actorName) {
+            try {
+                const response = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(actorName)}`);
+                const data = await response.json();
+                
+                if (data.type === "standard" && data.extract) {
+                    let bio = data.extract;
+                    let sentences = bio.match(/[^.!?]+[.!?]+/g);
+                    
+                    if (sentences && sentences.length > 0) {
+                        // 修改 2：现在提取前 3 句话，让简介更长
+                        let shortBio = sentences.slice(0, 3).join(' ').trim();
+                        
+                        // 如果 3 句话加起来超过了 380 个字符，稍微截短到前 2 句，防止破坏排版
+                        if (shortBio.length > 380) {
+                            shortBio = sentences.slice(0, 2).join(' ').trim();
+                        }
+                        return shortBio;
+                    }
+                    return bio; 
+                }
+                
+                return "[ ACCESS DENIED ] Subject background has been classified, redacted, or temporarily expunged from the public database.";
+            } catch (error) {
+                console.error("Bio fetch error:", error);
+                return "[ LINK OFFLINE ] Unable to establish secure connection to the biographical sub-routines.";
+            }
+        }
+
+        window.onload = () => {
+            fetchAndBuildPath("Mia Tyler", "Elon Musk", true);
+            
+            ScrollTrigger.create({
+                trigger: "#example-intro-section",
+                start: "bottom top", 
+                onEnter: () => document.getElementById("top-path-bar").style.top = "0",
+                onLeaveBack: () => document.getElementById("top-path-bar").style.top = "-150px"
+            });
+            
+            ScrollTrigger.create({
+                trigger: "#example-intro-section",
+                start: "top center",
+                onEnter: () => document.getElementById("return-btn").classList.add("visible"),
+                onLeaveBack: () => document.getElementById("return-btn").classList.remove("visible")
+            });
+        };
+
+        function resetToTop() {
+            window.scrollTo(0, 0);
+        }
+
+        async function executeCustomScan() {
+            const startActor = document.getElementById('start-input').value.trim();
+            const endActor = document.getElementById('end-input').value.trim();
+            
+            if (!startActor || !endActor) {
+                alert("Please enter both Start and Target actors.");
+                return;
+            }
+
+            document.getElementById('loading-overlay').style.display = "flex";
+            
+            const introNode = document.getElementById('example-intro-section');
+            if(introNode) introNode.style.display = 'none'; 
+            
+            ScrollTrigger.getAll().forEach(t => t.kill()); 
+            ScrollTrigger.create({
+                trigger: "#hero-section",
+                start: "bottom top", 
+                onEnter: () => document.getElementById("top-path-bar").style.top = "0",
+                onLeaveBack: () => document.getElementById("top-path-bar").style.top = "-150px"
+            });
+            ScrollTrigger.create({
+                trigger: "#hero-section",
+                start: "bottom center",
+                onEnter: () => document.getElementById("return-btn").classList.add("visible"),
+                onLeaveBack: () => document.getElementById("return-btn").classList.remove("visible")
+            });
+
+            await fetchAndBuildPath(startActor, endActor, false);
+            document.getElementById('loading-overlay').style.display = "none";
+            
+            window.scrollBy({ top: window.innerHeight, behavior: 'smooth' });
+        }
+
+        async function fetchAndBuildPath(startName, targetName, isExample) {
+            try {
+                const response = await fetch(`http://localhost:8000/api/scan?start_actor=${encodeURIComponent(startName)}&end_actor=${encodeURIComponent(targetName)}`);
+                const data = await response.json();
+
+                if (data.status !== 'success') {
+                    if (!isExample) {
+                        if (data.kind === 'missing_entity') {
+                            renderMissingEntityExperience(data, startName, targetName);
+                        } else if (data.kind === 'connection_lost') {
+                            await renderConnectionLostExperience(data);
+                        } else {
+                            renderMissingEntityExperience({
+                                missing_names: [startName, targetName],
+                                message: data.message || 'The archive returned an unreadable transmission.',
+                                headline: 'ARCHIVE NULL'
+                            }, startName, targetName);
+                        }
+                    }
+                    return;
+                }
+
+                const actorsOnly = data.path_details.filter(d => d.type === 'actor');
+                const bioPromises = actorsOnly.map(actor => fetchActorBio(actor.name));
+                const bios = await Promise.all(bioPromises); 
+                
+                let actorIndex = 0;
+                data.path_details.forEach(item => {
+                    if (item.type === 'actor') {
+                        item.profile = bios[actorIndex];
+                        actorIndex++;
+                    }
+                });
+
+                buildExperience(data.path_details, data.steps_count, targetName);
+            } catch (error) {
+                if (!isExample) alert("SYSTEM FAILURE: Cannot connect to backend on port 8000.");
+                console.error("Backend offline", error);
+            }
+        }
+
+        function buildExperience(pathDetails, totalSteps, targetName) {
+            const pathBar = document.getElementById('top-path-bar');
+            const sectionsContainer = document.getElementById('dynamic-sections');
+            let pathHTML = '';
+            let sectionsHTML = '';
+
+            const actors = pathDetails.filter(d => d.type === 'actor');
+            const movies = pathDetails.filter(d => d.type === 'movie');
+            const originBackground = pickMovieBackground(movies[0], 0);
+
+            pathHTML += `
+                <div class="path-node" id="nav-node-0">
+                    <img src="${actors[0].image_url}" alt="actor">
+                    <div class="actor-name">${actors[0].name}</div>
+                </div>
+            `;
+            sectionsHTML += `
+                <div class="story-section trigger-section-0" style="background-image: url('${originBackground}')">
+                    <div class="overlay"></div>
+                    <div class="content-box box-0">
+                        <div class="step-badge">Origin Point</div>
+                        <div class="main-text">Subject <span class="highlight">${actors[0].name}</span> has been localized.</div>
+                        <div class="actor-profile">
+                            <span>SUBJECT ARCHIVE</span>
+                            ${actors[0].profile}
+                        </div>
+                    </div>
+                    <div class="scroll-indicator"><span>Scroll down</span><div></div></div>
+                </div>
+            `;
+
+            for (let i = 0; i < movies.length; i++) {
+                const movie = movies[i].title;
+                const actorB = actors[i+1];
+                const stepNum = i + 1;
+                const isFinal = (stepNum === totalSteps);
+                const bgImage = pickMovieBackground(movies[i], stepNum);
+
+                pathHTML += `
+                    <div class="path-link" id="nav-link-${stepNum}">
+                        <div class="movie-name">${movie}</div>
+                        <div class="line"></div>
+                    </div>
+                    <div class="path-node ${isFinal ? 'final' : ''}" id="nav-node-${stepNum}">
+                        <img src="${actorB.image_url}" alt="actor">
+                        <div class="actor-name" ${isFinal ? 'style="color:#feca57;"' : ''}>${actorB.name}</div>
+                    </div>
+                `;
+
+                sectionsHTML += `
+                    <div class="story-section trigger-section-${stepNum}" style="background-image: url('${bgImage}')">
+                        <div class="overlay"></div>
+                        <div class="content-box box-${stepNum}" ${isFinal ? 'style="border-color: #feca57; box-shadow: 0 30px 60px rgba(254, 202, 87, 0.2);"' : ''}>
+                            <div class="step-badge" ${isFinal ? 'style="color: #000; background: #feca57;"' : ''}>
+                                ${isFinal ? 'Target Acquired' : 'Nexus Point ' + stepNum}
+                            </div>
+                            <div class="main-text">
+                                Met <span class="highlight" ${isFinal ? 'style="color: #feca57;"' : ''}>${actorB.name}</span> <br>
+                                on the set of <span class="movie-hl">"${movie}"</span>.
+                            </div>
+                            
+                            <div class="actor-profile">
+                                <span>${isFinal ? 'TARGET DOSSIER' : 'INTERMEDIARY DOSSIER'}</span>
+                                ${actorB.profile}
+                            </div>
+
+                            ${isFinal ? `<div style="color: #fff; font-size: 20px; font-weight: bold; margin-top: 20px;">Total Spatial Distance: ${totalSteps} Jumps.</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            renderScene(pathHTML, sectionsHTML, totalSteps);
+        }
+    </script>
+</body>
+</html>

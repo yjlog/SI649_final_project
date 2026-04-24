@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Theory - Small World Experiment</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="loading-screen">
+    <div class="loader-ring"></div>
+    <p>Mapping the experiment...</p>
+  </div>
+
+  <nav id="section-nav"></nav>
+
+  <section id="hero" class="scroll-section">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-content fade-in">
+      <div class="part-label">Part I - Foundations</div>
+      <h1>Six Degrees<br>of Separation</h1>
+      <p class="subtitle">
+        A visual introduction to Stanley Milgram’s small-world experiment
+      </p>
+    </div>
+    <div class="scroll-hint">SCROLL TO EXPLORE</div>
+  </section>
+
+
+  <section id="sec-experiment" class="scroll-section scrolly-section">
+    <div class="section-inner scrolly-inner">
+      <div class="section-header">
+        <div class="sec-badge fade-in">01 / Experiment</div>
+        <h2 class="sec-title fade-in">The Small-World Problem</h2>
+        <p class="sec-subtitle fade-in">
+          How can two strangers still be connected through only a few social ties?
+        </p>
+      </div>
+
+      <div class="scrolly-layout">
+        <div class="graphic-column">
+          <div class="graphic-sticky">
+            <div id="legend-box"></div>
+            <svg id="chart"></svg>
+          </div>
+        </div>
+
+        <div class="text-column">
+          <div class="steps">
+            <section class="step active" data-step="0">
+              <div class="step-tag">Stage 1</div>
+              <h3>See the Network</h3>
+              <p>
+                Imagine a social network where each node is a person and each
+                edge is a real social connection. At first glance, the network
+                feels too large for distant people to be connected.
+              </p>
+            </section>
+
+            <section class="step" data-step="1">
+              <div class="step-tag">Stage 2</div>
+              <h3>Choose a Source and a Target</h3>
+              <p>
+                Milgram’s experiment asked one participant to reach a distant
+                target person by forwarding a message only to someone they
+                personally knew.
+              </p>
+            </section>
+
+            <section class="step" data-step="2">
+              <div class="step-tag">Stage 3</div>
+              <h3>Pass the Message Forward</h3>
+              <p>
+                The message moves step by step through acquaintances, rather
+                than jumping directly across the network.
+              </p>
+            </section>
+
+            <section class="step" data-step="3">
+              <div class="step-tag">Stage 4</div>
+              <h3>A Surprisingly Short Path</h3>
+              <p>
+                Even in a larger social structure, the path between two people
+                can remain surprisingly short. This is the core intuition behind
+                six degrees of separation.
+              </p>
+            </section>
+
+            <div class="step-buffer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="sec-distribution" class="scroll-section">
+    <div class="section-inner distribution-inner">
+      <div class="section-header">
+        <div class="sec-badge fade-in">02 / Distribution</div>
+        <h2 class="sec-title fade-in">How Far Away Is Everyone?</h2>
+        <p class="sec-subtitle fade-in">
+          Most people are only a few steps away from the target, while a smaller
+          group remains disconnected from the network.
+        </p>
+      </div>
+    
+      <div class="distribution-chart-wrap fade-in">
+        <svg id="distance-chart"></svg>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="js/smallworld.js"></script>
+</body>
+</html>

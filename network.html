@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Theory - Six Degrees of Separation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; background: #000; color: #fff; overflow-x: hidden; }
+
+        /* Loading Screen */
+        #loading-screen { position: fixed; inset: 0; z-index: 9999; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .loader-ring { width: 60px; height: 60px; border: 3px solid rgba(0,240,255,0.1); border-top-color: #00f0ff; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loading-screen p { margin-top: 20px; color: #00f0ff; font-size: 14px; letter-spacing: 2px; }
+
+        /* Section Nav */
+        #section-nav { position: fixed; right: 24px; top: 50%; transform: translateY(-50%); z-index: 200; display: flex; flex-direction: column; gap: 14px; }
+        .nav-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.15); cursor: pointer; transition: all 0.4s; border: none; padding: 0; }
+        .nav-dot:hover { background: rgba(0,240,255,0.5); }
+        .nav-dot.active { background: #00f0ff; box-shadow: 0 0 12px rgba(0,240,255,0.6); transform: scale(1.3); }
+
+        /* Sections */
+        .scroll-section { width: 100vw; min-height: 100vh; position: relative; display: flex; justify-content: center; align-items: center; padding: 100px 60px; overflow: hidden; }
+        .section-inner { max-width: 1200px; width: 100%; z-index: 2; position: relative; }
+
+        /* Hero */
+        #hero { padding: 0; }
+        #hero-canvas { position: absolute; inset: 0; z-index: 0; }
+        .hero-content { position: relative; z-index: 2; text-align: center; }
+        .hero-content h1 { font-size: 3.5rem; text-transform: uppercase; letter-spacing: 4px; color: #00f0ff; text-shadow: 0 0 30px rgba(0,240,255,0.4); margin-bottom: 16px; }
+        .hero-content .subtitle { font-size: 1.2rem; color: #888; letter-spacing: 2px; margin-bottom: 50px; }
+        .hero-content .part-label { display: inline-block; padding: 6px 18px; border: 1px solid rgba(0,240,255,0.3); border-radius: 20px; font-size: 13px; color: #00f0ff; letter-spacing: 2px; margin-bottom: 24px; background: rgba(0,240,255,0.05); }
+        .scroll-hint { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.3); font-size: 13px; letter-spacing: 1px; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(10px); } }
+
+        /* Section Headers */
+        .sec-title { font-size: 2.2rem; text-transform: uppercase; letter-spacing: 3px; color: #00f0ff; text-shadow: 0 0 20px rgba(0,240,255,0.3); margin-bottom: 12px; }
+        .sec-subtitle { font-size: 1rem; color: #666; letter-spacing: 1px; margin-bottom: 40px; }
+        .sec-badge { display: inline-block; padding: 5px 14px; background: rgba(0,240,255,0.1); color: #00f0ff; border: 1px solid rgba(0,240,255,0.25); border-radius: 16px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; }
+
+        /* Highlight colors */
+        .hl { color: #00f0ff; font-weight: bold; }
+        .hl-y { color: #feca57; font-weight: bold; }
+
+        /* Text Panels */
+        .text-block { font-size: 1.05rem; line-height: 1.8; color: #bbb; max-width: 600px; }
+        .text-block p { margin: 0 0 16px 0; }
+
+        /* Stat Cards */
+        .stats-row { display: flex; gap: 20px; margin-bottom: 30px; flex-wrap: wrap; }
+        .stat-card { flex: 1; min-width: 160px; background: rgba(0,15,30,0.6); border: 1px solid rgba(0,240,255,0.15); border-radius: 12px; padding: 24px 20px; text-align: center; transition: 0.3s; }
+        .stat-card:hover { border-color: rgba(0,240,255,0.4); background: rgba(0,20,40,0.7); }
+        .stat-card .stat-value { font-size: 2rem; font-weight: bold; color: #00f0ff; display: block; }
+        .stat-card .stat-label { font-size: 0.75rem; color: #666; letter-spacing: 1px; text-transform: uppercase; margin-top: 6px; }
+
+        /* Viz Container */
+        .viz-box { background: rgba(0,10,20,0.4); border: 1px solid rgba(0,240,255,0.12); border-radius: 14px; padding: 20px; position: relative; overflow: hidden; }
+        .viz-box svg { display: block; }
+
+        /* Control Buttons */
+        .ctrl-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .ctrl-btn { padding: 8px 20px; background: transparent; border: 1px solid rgba(0,240,255,0.2); color: rgba(0,240,255,0.6); border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 13px; letter-spacing: 1px; transition: 0.3s; }
+        .ctrl-btn:hover { border-color: rgba(0,240,255,0.5); color: #00f0ff; }
+        .ctrl-btn.active { background: rgba(0,240,255,0.15); border-color: #00f0ff; color: #00f0ff; }
+
+        /* Centrality Explanation */
+        .explain-box { background: rgba(0,15,30,0.5); border-left: 3px solid #00f0ff; padding: 20px 24px; border-radius: 0 10px 10px 0; margin-top: 20px; max-width: 800px; }
+        .explain-box h4 { color: #00f0ff; margin: 0 0 8px 0; font-size: 1rem; letter-spacing: 1px; }
+        .explain-box p { margin: 0; color: #999; font-size: 0.9rem; line-height: 1.7; }
+
+        /* Small World Comparison */
+        .sw-row { display: flex; gap: 24px; margin-bottom: 40px; flex-wrap: wrap; }
+        .sw-card { flex: 1; min-width: 220px; text-align: center; }
+        .sw-card .sw-label { font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; color: #888; margin-bottom: 12px; }
+        .sw-card .sw-viz { background: rgba(0,10,20,0.4); border: 1px solid rgba(0,240,255,0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+        .sw-card .sw-viz.active-net { border-color: rgba(0,240,255,0.4); box-shadow: 0 0 20px rgba(0,240,255,0.1); }
+        .sw-metric { display: inline-block; padding: 4px 12px; margin: 4px; background: rgba(0,20,40,0.6); border-radius: 6px; font-size: 0.75rem; }
+        .sw-metric .val { color: #00f0ff; font-weight: bold; }
+        .sw-metric .lbl { color: #666; }
+
+        /* Our Network Highlight */
+        .our-network-box { background: rgba(0,240,255,0.05); border: 1px solid rgba(0,240,255,0.25); border-radius: 14px; padding: 30px; text-align: center; max-width: 700px; margin: 0 auto; }
+        .our-network-box h3 { color: #00f0ff; font-size: 1.1rem; letter-spacing: 2px; margin: 0 0 20px 0; }
+
+        /* Conclusion */
+        .conclusion-card { background: rgba(10,15,25,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 50px; backdrop-filter: blur(10px); text-align: center; max-width: 800px; margin: 0 auto; }
+        .insight-item { display: flex; align-items: flex-start; gap: 16px; text-align: left; margin-bottom: 24px; }
+        .insight-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; border: 1px solid rgba(0,240,255,0.3); background: rgba(0,240,255,0.08); }
+        .insight-text h4 { color: #00f0ff; margin: 0 0 6px 0; font-size: 0.95rem; }
+        .insight-text p { margin: 0; color: #999; font-size: 0.85rem; line-height: 1.6; }
+
+        /* Tooltip */
+        .d3-tooltip { position: absolute; padding: 10px 14px; background: rgba(0,10,20,0.95); border: 1px solid #00f0ff; border-radius: 8px; font-size: 12px; color: #fff; pointer-events: none; z-index: 1000; font-family: 'Courier New', monospace; line-height: 1.6; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .scroll-section { padding: 60px 20px; }
+            .hero-content h1 { font-size: 2rem; }
+            .sec-title { font-size: 1.5rem; }
+            .stats-row { flex-direction: column; }
+            .sw-row { flex-direction: column; }
+            #section-nav { right: 10px; }
+        }
+
+        /* Fade in animation base */
+        .fade-in { opacity: 0; transform: translateY(40px); }
+
+        /* Split layout */
+        .split-row { display: flex; gap: 50px; align-items: flex-start; }
+        .split-left { flex: 1; min-width: 0; }
+        .split-right { flex: 1; min-width: 0; }
+        @media (max-width: 900px) {
+            .split-row { flex-direction: column; gap: 30px; }
+        }
+
+        body.embedded-frame #hero,
+        body.embedded-frame #section-nav {
+            display: none;
+        }
+
+        body.embedded-frame .scroll-section {
+            padding-top: 72px;
+            padding-bottom: 72px;
+        }
+
+        body.embedded-frame #sec-network-viz {
+            height: calc(100vh - 56px);
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading-screen">
+    <div class="loader-ring"></div>
+    <p>Mapping the network...</p>
+</div>
+
+<nav id="section-nav"></nav>
+
+<!-- ==================== HERO ==================== -->
+<section id="hero" class="scroll-section">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-content fade-in">
+        <div class="part-label">Part II - Network Theory</div>
+        <h1>The Science Behind<br>Six Degrees</h1>
+        <p class="subtitle">Exploring why we're all connected through the lens of Network Science</p>
+    </div>
+    <div class="scroll-hint">SCROLL TO EXPLORE</div>
+</section>
+
+<!-- ==================== SECTION 1: WHAT IS A NETWORK ==================== -->
+<section id="sec-basics" class="scroll-section" style="min-height:auto;padding-bottom:40px;">
+    <div class="section-inner">
+        <div class="sec-badge">01 / Foundations</div>
+        <h2 class="sec-title fade-in">What is a Network?</h2>
+        <p class="sec-subtitle fade-in">Nodes, edges, and the invisible web that connects us all</p>
+        <div class="split-row">
+            <div class="split-left fade-in">
+                <div class="text-block">
+                    <p>A <span class="hl">network</span> is a mathematical structure made of <span class="hl">nodes</span> (entities) connected by <span class="hl">edges</span> (relationships).</p>
+                    <p>Social networks, the internet, neural pathways in your brain, and even the spread of diseases - all can be modeled as networks.</p>
+                    <p>In our dataset, every actor and movie is a node. When an actor appears in a movie, an edge is drawn between them. This creates a <span class="hl-y">bipartite graph</span> - one of the most powerful structures in network science.</p>
+                    <p>By looking at who shares the screen with whom, we can project this into an <span class="hl">actor-actor network</span> - a web of professional relationships spanning decades of cinema.</p>
+                </div>
+            </div>
+            <div class="split-right fade-in">
+                <div class="viz-box" id="intro-viz" style="height:420px;"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SECTION 2a: STATS OVERVIEW ==================== -->
+<section id="sec-network" class="scroll-section" style="min-height:auto;padding-bottom:40px;">
+    <div class="section-inner">
+        <div class="sec-badge">02 / The Cinematic Web</div>
+        <h2 class="sec-title fade-in">A Universe of Connections</h2>
+        <p class="sec-subtitle fade-in">The TMDB 5000 dataset reveals one of the largest documented human networks</p>
+        <div class="stats-row fade-in" id="stats-row"></div>
+        <div class="explain-box fade-in" id="net-explain" style="margin-bottom:20px;">
+            <h4>Node size and color represent Degree Centrality</h4>
+            <p>Actors with more co-stars appear larger and brighter. These are the "hubs" of Hollywood - prolific actors who have worked with the most people, creating the dense core of the cinematic network.</p>
+        </div>
+        <p class="sub-text fade-in" style="text-align:center;">&#9660; Scroll to explore the network &#9660;</p>
+    </div>
+</section>
+
+<!-- ==================== SECTION 2b: FULL-SCREEN NETWORK ==================== -->
+<section id="sec-network-viz" style="width:100vw;height:100vh;position:relative;overflow:hidden;background:#000;">
+    <div id="actor-net-viz" style="position:absolute;inset:0;"></div>
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:10;">
+        <div class="ctrl-row" id="metric-controls" style="background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);border-radius:12px;padding:6px 12px;border:1px solid rgba(0,240,255,0.15);">
+            <button class="ctrl-btn active" data-metric="degree">Degree Centrality</button>
+            <button class="ctrl-btn" data-metric="betweenness">Betweenness Centrality</button>
+            <button class="ctrl-btn" data-metric="closeness">Closeness Centrality</button>
+        </div>
+    </div>
+    </div>
+</section>
+
+<!-- ==================== SECTION 3: CENTRALITY DEEP DIVE ==================== -->
+<section id="sec-centrality" class="scroll-section">
+    <div class="section-inner">
+        <div class="sec-badge">03 / Centrality</div>
+        <h2 class="sec-title fade-in">Who Matters Most?</h2>
+        <p class="sec-subtitle fade-in">Not all nodes are created equal - three ways to measure importance</p>
+        <div class="ctrl-row fade-in" id="centrality-tabs">
+            <button class="ctrl-btn active" data-type="degree">Degree</button>
+            <button class="ctrl-btn" data-type="betweenness">Betweenness</button>
+            <button class="ctrl-btn" data-type="closeness">Closeness</button>
+        </div>
+        <div class="viz-box fade-in" id="centrality-chart" style="height:440px;"></div>
+        <div class="explain-box fade-in" id="cent-explain">
+            <h4>Degree Centrality</h4>
+            <p>The simplest measure: how many direct connections does a node have? High-degree actors are prolific collaborators who form the backbone of the industry's connectivity.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SECTION 4: SMALL WORLD ==================== -->
+<section id="sec-smallworld" class="scroll-section">
+    <div class="section-inner">
+        <div class="sec-badge">04 / Small World</div>
+        <h2 class="sec-title fade-in">Why Six Degrees Works</h2>
+        <p class="sec-subtitle fade-in">The surprising math behind short paths in large networks</p>
+        <div class="sw-row fade-in">
+            <div class="sw-card">
+                <div class="sw-label">Regular Lattice</div>
+                <div class="sw-viz" id="sw-regular"></div>
+                <div id="sw-regular-metrics"></div>
+            </div>
+            <div class="sw-card">
+                <div class="sw-label hl">Small World</div>
+                <div class="sw-viz active-net" id="sw-smallworld"></div>
+                <div id="sw-smallworld-metrics"></div>
+            </div>
+            <div class="sw-card">
+                <div class="sw-label">Random Network</div>
+                <div class="sw-viz" id="sw-random"></div>
+                <div id="sw-random-metrics"></div>
+            </div>
+        </div>
+        <div class="our-network-box fade-in">
+            <h3>The Actor Network Is a Small World</h3>
+            <div id="our-sw-metrics" style="margin-bottom:16px;"></div>
+            <div class="text-block" style="max-width:600px;margin:0 auto;">
+                <p>Our actor network combines <span class="hl">high clustering</span> (your co-stars tend to know each other) with <span class="hl">short average paths</span> (any two actors are separated by only a few steps). This dual property is the hallmark of real-world social networks.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SECTION 5: SCALE-FREE ==================== -->
+<section id="sec-scalefree" class="scroll-section">
+    <div class="section-inner">
+        <div class="sec-badge">05 / Scale-Free</div>
+        <h2 class="sec-title fade-in">The Rich Get Richer</h2>
+        <p class="sec-subtitle fade-in">Why a few actors dominate the network's connectivity</p>
+        <div class="split-row">
+            <div class="split-left fade-in">
+                <div class="text-block">
+                    <p>Most actors appear in only a handful of movies, but a <span class="hl">few prolific actors</span> have appeared in dozens. This creates a <span class="hl-y">heavy-tailed distribution</span> - the signature of a <span class="hl">scale-free network</span>.</p>
+                    <p>The <span class="hl">bars</span> show how many actors have appeared in a given number of movies. The <span class="hl">CCDF curve</span> (P(X &ge; k)) smooths this out. On a log-log scale, a straight CCDF tail indicates a <span class="hl-y">power law</span>.</p>
+                    <p>We fit the line to the <span class="hl">upper tail</span> (top 10%) where power-law behavior is strongest.</p>
+                    <p>This pattern emerges from <span class="hl">preferential attachment</span>: popular actors get cast in more movies, creating a "rich get richer" effect that shapes the network's structure.</p>
+                    <p id="pl-exp" style="color:#00f0ff;font-size:1.1rem;margin-top:12px;"></p>
+                </div>
+            </div>
+            <div class="split-right fade-in">
+                <div class="viz-box" id="deg-dist-viz" style="height:420px;"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SECTION 6: CONCLUSION ==================== -->
+<section id="sec-conclusion" class="scroll-section">
+    <div class="section-inner">
+        <div class="conclusion-card fade-in">
+            <div class="sec-badge" style="margin-bottom:24px;">06 / Synthesis</div>
+            <h2 class="sec-title" style="font-size:1.8rem;">The Invisible Web</h2>
+            <p style="color:#888;margin-bottom:36px;font-size:0.95rem;">What network theory tells us about six degrees of separation</p>
+
+            <div class="insight-item fade-in">
+                <div class="insight-icon">1</div>
+                <div class="insight-text">
+                    <h4>Small World Property</h4>
+                    <p>The actor network has an incredibly short average path length (~3 hops), far less than six. Hollywood is a tightly connected small world where everyone is closer than you think.</p>
+                </div>
+            </div>
+            <div class="insight-item fade-in">
+                <div class="insight-icon">2</div>
+                <div class="insight-text">
+                    <h4>Hub Actors Bridge Communities</h4>
+                    <p>A small number of high-degree actors serve as bridges between otherwise disconnected communities. Remove them, and the network fragments - but random removals have little effect.</p>
+                </div>
+            </div>
+            <div class="insight-item fade-in">
+                <div class="insight-icon">3</div>
+                <div class="insight-text">
+                    <h4>Scale-Free Architecture</h4>
+                    <p>The power-law degree distribution means the network is resilient to random failures but vulnerable to targeted attacks on hubs - a property shared by the internet, neural networks, and social networks.</p>
+                </div>
+            </div>
+            <div class="insight-item fade-in">
+                <div class="insight-icon">4</div>
+                <div class="insight-text">
+                    <h4>Six Degrees Is Not a Coincidence</h4>
+                    <p>Network theory shows that small-world, scale-free networks naturally produce short path lengths. The "six degrees" phenomenon is a mathematical consequence of how real social networks form and grow.</p>
+                </div>
+            </div>
+
+            <div style="margin-top:40px;padding-top:30px;border-top:1px solid rgba(255,255,255,0.08);" class="fade-in">
+                <p style="color:#666;font-size:0.85rem;letter-spacing:1px;">NOW THAT YOU UNDERSTAND THE THEORY, LET'S SEE IT IN ACTION.</p>
+                <p style="color:#00f0ff;font-size:1rem;margin-top:12px;letter-spacing:1px;">Continue to Part III: Interactive Actor Search &rarr;</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+// =====================================================================
+// DATA
+// =====================================================================
+const BASE = window.location.protocol === 'file:' ? 'http://localhost:8000' : '';
+let DATA = {};
+let tooltip;
+let actorSim = null;
+let currentNetMetric = 'degree';
+let currentCentType = 'degree';
+let rendered = { intro: false, network: false, centrality: false, smallworld: false, degdist: false };
+
+const sections = ['hero','sec-basics','sec-network','sec-network-viz','sec-centrality','sec-smallworld','sec-scalefree','sec-conclusion'];
+
+// =====================================================================
+// INIT
+// =====================================================================
+async function init() {
+    gsap.registerPlugin(ScrollTrigger);
+
+    tooltip = d3.select('body').append('div').attr('class', 'd3-tooltip').style('opacity', 0);
+
+    buildNav();
+
+    try {
+        const [overview, subgraph, degree_dist, centrality, small_world] = await Promise.all([
+            fetch(`${BASE}/api/network/overview`).then(r => r.json()),
+            fetch(`${BASE}/api/network/subgraph`).then(r => r.json()),
+            fetch(`${BASE}/api/network/degree_dist`).then(r => r.json()),
+            fetch(`${BASE}/api/network/centrality`).then(r => r.json()),
+            fetch(`${BASE}/api/network/small_world`).then(r => r.json()),
+        ]);
+        DATA = { overview, subgraph, degree_dist, centrality, small_world };
+    } catch (e) {
+        document.getElementById('loading-screen').innerHTML = '<p style="color:#ff4757;font-size:16px;">Cannot connect to server.<br>Run: python main_merged.py<br>(port 8000)</p>';
+        return;
+    }
+
+    gsap.to('#loading-screen', { opacity: 0, duration: 0.6, onComplete: () => {
+        document.getElementById('loading-screen').style.display = 'none';
+    }});
+
+    initHeroCanvas();
+    renderStats();
+    setupScrollAnimations();
+    setupMetricControls();
+    setupCentralityTabs();
+}
+
+// =====================================================================
+// NAV
+// =====================================================================
+function buildNav() {
+    const nav = document.getElementById('section-nav');
+    sections.forEach((id, i) => {
+        const dot = document.createElement('button');
+        dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+        dot.setAttribute('aria-label', id);
+        dot.onclick = () => document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        nav.appendChild(dot);
+    });
+}
+
+function updateNav(idx) {
+    document.querySelectorAll('.nav-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+}
+
+// =====================================================================
+// HERO CANVAS
+// =====================================================================
+function initHeroCanvas() {
+    const canvas = document.getElementById('hero-canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    const particles = [];
+    const N = 70;
+
+    function resize() {
+        W = canvas.width = canvas.parentElement.offsetWidth;
+        H = canvas.height = canvas.parentElement.offsetHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    for (let i = 0; i < N; i++) {
+        particles.push({
+            x: Math.random() * W, y: Math.random() * H,
+            vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
+            r: Math.random() * 2 + 1
+        });
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        for (const p of particles) {
+            p.x += p.vx; p.y += p.vy;
+            if (p.x < 0 || p.x > W) p.vx *= -1;
+            if (p.y < 0 || p.y > H) p.vy *= -1;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,240,255,0.4)';
+            ctx.fill();
+        }
+        for (let i = 0; i < N; i++) {
+            for (let j = i + 1; j < N; j++) {
+                const dx = particles[i].x - particles[j].x;
+                const dy = particles[i].y - particles[j].y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 140) {
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    ctx.strokeStyle = `rgba(0,240,255,${0.15 * (1 - dist / 140)})`;
+                    ctx.lineWidth = 0.8;
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(draw);
+    }
+    draw();
+}
+
+// =====================================================================
+// STATS
+// =====================================================================
+function renderStats() {
+    const o = DATA.overview;
+    const row = document.getElementById('stats-row');
+    row.innerHTML = `
+        <div class="stat-card"><span class="stat-value">${o.total_actors.toLocaleString()}</span><span class="stat-label">Total Actors</span></div>
+        <div class="stat-card"><span class="stat-value">${o.total_movies.toLocaleString()}</span><span class="stat-label">Total Movies</span></div>
+        <div class="stat-card"><span class="stat-value">${o.total_connections.toLocaleString()}</span><span class="stat-label">Connections</span></div>
+        <div class="stat-card"><span class="stat-value">${o.avg_degree}</span><span class="stat-label">Avg Degree</span></div>
+        <div class="stat-card"><span class="stat-value">${o.avg_shortest_path}</span><span class="stat-label">Avg Path Length</span></div>
+        <div class="stat-card"><span class="stat-value">${o.avg_clustering}</span><span class="stat-label">Clustering Coeff</span></div>
+    `;
+}
+
+// =====================================================================
+// INTRO NETWORK (Simple demo)
+// =====================================================================
+function renderIntroNetwork() {
+    if (rendered.intro) return;
+    rendered.intro = true;
+
+    const container = document.getElementById('intro-viz');
+    const W = container.offsetWidth, H = container.offsetHeight;
+    const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${W} ${H}`).style('width', '100%').style('height', '100%');
+
+    const labels = ['Actor A', 'Movie 1', 'Actor B', 'Movie 2', 'Actor C', 'Actor D', 'Movie 3', 'Actor E', 'Actor F', 'Movie 4', 'Actor G', 'Actor H'];
+    const isMovie = (_, i) => i % 2 === 1;
+    const nodes = labels.map((l, i) => ({ id: i, label: l, isMovie: isMovie(null, i) }));
+    const linkDefs = [[0,1],[1,2],[2,3],[3,4],[1,5],[5,6],[6,4],[4,7],[7,8],[8,9],[9,10],[6,11],[11,9],[3,7]];
+    const links = linkDefs.map(([s, t]) => ({ source: s, target: t }));
+
+    const simulation = d3.forceSimulation(nodes)
+        .force('link', d3.forceLink(links).id(d => d.id).distance(60))
+        .force('charge', d3.forceManyBody().strength(-120))
+        .force('center', d3.forceCenter(W / 2, H / 2))
+        .force('collide', d3.forceCollide(20));
+
+    const linkSel = svg.append('g').selectAll('line').data(links).join('line')
+        .attr('stroke', 'rgba(0,240,255,0.15)').attr('stroke-width', 1.2);
+
+    const nodeSel = svg.append('g').selectAll('g').data(nodes).join('g')
+        .style('cursor', 'pointer');
+
+    nodeSel.append('circle')
+        .attr('r', d => d.isMovie ? 10 : 7)
+        .attr('fill', d => d.isMovie ? '#feca57' : '#00f0ff')
+        .attr('stroke', d => d.isMovie ? '#feca5780' : '#00f0ff60')
+        .attr('stroke-width', 2)
+        .style('filter', 'drop-shadow(0 0 4px rgba(0,240,255,0.3))');
+
+    nodeSel.append('text')
+        .attr('dy', d => d.isMovie ? -16 : -14)
+        .attr('text-anchor', 'middle')
+        .attr('fill', d => d.isMovie ? '#feca57' : '#00f0ff')
+        .attr('font-size', '10px')
+        .attr('font-family', "'Courier New', monospace")
+        .text(d => d.label);
+
+    nodeSel.on('mouseover', function(event, d) {
+        d3.select(this).select('circle').transition().duration(200).attr('r', d.isMovie ? 14 : 10);
+        const connected = new Set([d.id]);
+        links.forEach(l => {
+            const sid = typeof l.source === 'object' ? l.source.id : l.source;
+            const tid = typeof l.target === 'object' ? l.target.id : l.target;
+            if (sid === d.id) connected.add(tid);
+            if (tid === d.id) connected.add(sid);
+        });
+        nodeSel.style('opacity', n => connected.has(n.id) ? 1 : 0.15);
+        linkSel.style('opacity', l => {
+            const sid = l.source.id ?? l.source;
+            const tid = l.target.id ?? l.target;
+            return (sid === d.id || tid === d.id) ? 0.7 : 0.05;
+        });
+    }).on('mouseout', function() {
+        nodeSel.style('opacity', 1);
+        linkSel.style('opacity', 1);
+        d3.select(this).select('circle').transition().duration(200).attr('r', d => d.isMovie ? 10 : 7);
+    });
+
+    simulation.on('tick', () => {
+        nodeSel.attr('transform', d => `translate(${d.x},${d.y})`);
+        linkSel.attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    });
+}
+
+// =====================================================================
+// ACTOR NETWORK (Force-directed)
+// =====================================================================
+function renderActorNetwork() {
+    if (rendered.network) return;
+    rendered.network = true;
+
+    const container = document.getElementById('actor-net-viz');
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const svg = d3.select(container).append('svg')
+        .attr('width', W).attr('height', H);
+
+    const rawNodes = DATA.subgraph.nodes;
+    const rawLinks = DATA.subgraph.links;
+
+    const nodes = rawNodes.map(n => ({ ...n }));
+    const links = rawLinks.map(l => ({ source: l.source, target: l.target, weight: l.weight }));
+
+    const degExtent = d3.extent(nodes, d => d.degree);
+    const scale = Math.min(W, H) / 600;
+    const rScale = d3.scaleLinear().domain(degExtent).range([5 * scale, 22 * scale]);
+
+    const colorScale = d3.scaleLinear()
+        .domain(degExtent)
+        .range(['#0a4a6e', '#00c8e0'])
+        .interpolate(d3.interpolateRgb);
+
+    const linkG = svg.append('g');
+    const linkSel = linkG.selectAll('line').data(links).join('line')
+        .attr('stroke', 'rgba(0,200,224,0.12)')
+        .attr('stroke-width', d => Math.max(0.3, Math.min(d.weight, 8) * 0.15 * scale));
+
+    const nodeG = svg.append('g');
+    const nodeSel = nodeG.selectAll('g').data(nodes, d => d.id).join('g')
+        .style('cursor', 'pointer');
+
+    nodeSel.append('circle')
+        .attr('r', d => rScale(d.degree))
+        .attr('fill', d => colorScale(d.degree))
+        .attr('stroke', '#00e0ff')
+        .attr('stroke-width', 0.8)
+        .attr('stroke-opacity', 0.6);
+
+    const labelSel = nodeSel.append('text')
+        .attr('dy', d => -rScale(d.degree) - 5 * scale)
+        .attr('text-anchor', 'middle')
+        .attr('fill', 'rgba(200,230,255,0.75)')
+        .attr('font-size', d => (d.degree > degExtent[0] + (degExtent[1] - degExtent[0]) * 0.5 ? 10 : 8) * scale + 'px')
+        .attr('font-family', "'Courier New', monospace")
+        .text(d => d.id.split(' ').pop());
+
+    nodeSel.on('mouseover', function(event, d) {
+        const connected = new Set([d.id]);
+        links.forEach(l => {
+            const sId = typeof l.source === 'object' ? l.source.id : nodes[l.source].id;
+            const tId = typeof l.target === 'object' ? l.target.id : nodes[l.target].id;
+            if (sId === d.id) connected.add(tId);
+            if (tId === d.id) connected.add(sId);
+        });
+        nodeSel.transition().duration(200).style('opacity', n => connected.has(n.id) ? 1 : 0.06);
+        linkSel.transition().duration(200)
+            .attr('stroke', l => {
+                const sId = typeof l.source === 'object' ? l.source.id : nodes[l.source].id;
+                const tId = typeof l.target === 'object' ? l.target.id : nodes[l.target].id;
+                return (sId === d.id || tId === d.id) ? 'rgba(0,240,255,0.6)' : 'rgba(0,200,224,0.02)';
+            })
+            .attr('stroke-width', l => {
+                const sId = typeof l.source === 'object' ? l.source.id : nodes[l.source].id;
+                const tId = typeof l.target === 'object' ? l.target.id : nodes[l.target].id;
+                return (sId === d.id || tId === d.id) ? Math.max(0.8, l.weight * 0.25) : Math.max(0.2, l.weight * 0.1);
+            });
+        tooltip.style('opacity', 1)
+            .html(`<strong style="color:#00f0ff">${d.id}</strong><br>Degree: ${d.degree}<br>Betweenness: ${d.betweenness.toFixed(4)}<br>Closeness: ${d.closeness.toFixed(4)}`)
+            .style('left', (event.pageX + 14) + 'px').style('top', (event.pageY - 10) + 'px');
+    }).on('mousemove', function(event) {
+        tooltip.style('left', (event.pageX + 14) + 'px').style('top', (event.pageY - 10) + 'px');
+    }).on('mouseout', function() {
+        nodeSel.transition().duration(200).style('opacity', 1);
+        linkSel.transition().duration(200)
+            .attr('stroke', 'rgba(0,200,224,0.12)')
+            .attr('stroke-width', d => Math.max(0.3, Math.min(d.weight, 8) * 0.15));
+        tooltip.style('opacity', 0);
+    });
+
+    actorSim = d3.forceSimulation(nodes)
+        .force('link', d3.forceLink(links).id(d => d.id).distance(70 * scale).strength(0.3))
+        .force('charge', d3.forceManyBody().strength(-150 * scale))
+        .force('center', d3.forceCenter(W / 2, H / 2))
+        .force('collide', d3.forceCollide().radius(d => rScale(d.degree) + 5 * scale))
+        .alphaDecay(0.02);
+
+    actorSim.on('tick', () => {
+        nodeSel.attr('transform', d => `translate(${d.x},${d.y})`);
+        linkSel.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+              .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    });
+
+    window._updateNetMetric = function(metric) {
+        const key = metric;
+        const vals = nodes.map(n => n[key]);
+        const ext = d3.extent(vals);
+        const newColor = d3.scaleLinear().domain(ext).range(['#0a4a6e', '#00c8e0']).interpolate(d3.interpolateRgb);
+        const newR = d3.scaleLinear().domain(ext).range([5 * scale, 22 * scale]);
+
+        nodeSel.select('circle').transition().duration(600)
+            .attr('r', d => newR(d[key]))
+            .attr('fill', d => newColor(d[key]));
+
+        labelSel.transition().duration(600)
+            .attr('dy', d => -newR(d[key]) - 5 * scale)
+            .attr('font-size', d => (d[key] > ext[0] + (ext[1] - ext[0]) * 0.5 ? 10 : 8) * scale + 'px');
+    };
+}
+
+// =====================================================================
+// METRIC CONTROLS (actor network)
+// =====================================================================
+function setupMetricControls() {
+    document.querySelectorAll('#metric-controls .ctrl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#metric-controls .ctrl-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const metric = btn.dataset.metric;
+            currentNetMetric = metric;
+            if (window._updateNetMetric) window._updateNetMetric(metric);
+
+            const explains = {
+                degree: ['Node size and color represent Degree Centrality', 'Actors with more co-stars appear larger and brighter. These are the "hubs" of Hollywood - prolific actors who have worked with the most people, creating the dense core of the cinematic network.'],
+                betweenness: ['Node size and color represent Betweenness Centrality', 'These actors sit on the shortest paths between many other actors. They are the "bridges" connecting different communities of the film industry. Removing them would disconnect the network.'],
+                closeness: ['Node size and color represent Closeness Centrality', 'These actors can reach all other actors through the shortest paths on average. They are "central" in the sense of being close to everyone - well-positioned to spread information across the network.'],
+            };
+            const ex = explains[metric];
+            document.getElementById('net-explain').innerHTML = `<h4>${ex[0]}</h4><p>${ex[1]}</p>`;
+        });
+    });
+}
+
+// =====================================================================
+// CENTRALITY BAR CHART
+// =====================================================================
+function renderCentralityChart(type) {
+    const container = document.getElementById('centrality-chart');
+    container.innerHTML = '';
+    const W = container.offsetWidth, H = container.offsetHeight;
+    const margin = { top: 20, right: 50, bottom: 30, left: 180 };
+    const iW = W - margin.left - margin.right;
+    const iH = H - margin.top - margin.bottom;
+
+    const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${W} ${H}`).style('width', '100%').style('height', '100%');
+    const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+    const rawData = DATA.centrality[type];
+    const sorted = [...rawData].sort((a, b) => a[1] - b[1]);
+    const y = d3.scaleBand().domain(sorted.map(d => d[0])).range([0, iH]).padding(0.2);
+    const x = d3.scaleLinear().domain([0, d3.max(sorted, d => d[1]) * 1.1]).range([0, iW]);
+
+    g.append('g').call(d3.axisLeft(y).tickSize(0).tickPadding(8))
+        .selectAll('text').attr('fill', '#aaa').attr('font-size', '11px').attr('font-family', "'Courier New', monospace");
+    g.select('.domain').remove();
+
+    g.append('g').attr('transform', `translate(0,${iH})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.3f')))
+        .selectAll('text').attr('fill', '#666').attr('font-size', '10px');
+    g.selectAll('.tick line').attr('stroke', 'rgba(255,255,255,0.06)');
+
+    const barColors = d3.scaleLinear().domain([0, sorted.length - 1]).range(['#0a3050', '#00f0ff']);
+
+    g.selectAll('.bar').data(sorted).join('rect')
+        .attr('class', 'bar')
+        .attr('x', 0).attr('y', d => y(d[0]))
+        .attr('width', 0).attr('height', y.bandwidth())
+        .attr('fill', (_, i) => barColors(i))
+        .attr('rx', 3)
+        .style('filter', 'drop-shadow(0 0 4px rgba(0,240,255,0.2))')
+        .on('mouseover', function(event, d) {
+            d3.select(this).attr('fill', '#feca57');
+            tooltip.style('opacity', 1).html(`<strong style="color:#feca57">${d[0]}</strong><br>${type}: ${d[1]}`)
+                .style('left', (event.pageX + 14) + 'px').style('top', (event.pageY - 10) + 'px');
+        })
+        .on('mousemove', function(event) { tooltip.style('left', (event.pageX + 14) + 'px').style('top', (event.pageY - 10) + 'px'); })
+        .on('mouseout', function() { d3.select(this).attr('fill', (_, i) => barColors(i)); tooltip.style('opacity', 0); })
+        .transition().duration(800).delay((_, i) => i * 50)
+        .attr('width', d => x(d[1]));
+
+    g.selectAll('.val-label').data(sorted).join('text')
+        .attr('class', 'val-label')
+        .attr('x', d => x(d[1]) + 6).attr('y', d => y(d[0]) + y.bandwidth() / 2 + 4)
+        .attr('fill', '#888').attr('font-size', '10px').attr('font-family', "'Courier New', monospace")
+        .text(d => d[1].toFixed(4))
+        .style('opacity', 0)
+        .transition().duration(500).delay((_, i) => i * 50 + 400)
+        .style('opacity', 1);
+}
+
+// =====================================================================
+// CENTRALITY TABS
+// =====================================================================
+function setupCentralityTabs() {
+    const explains = {
+        degree: ['Degree Centrality', 'The simplest measure: how many direct connections does a node have? High-degree actors are prolific collaborators who form the backbone of the industry\'s connectivity. They amplify reach and serve as common touchpoints between otherwise distant parts of the network.'],
+        betweenness: ['Betweenness Centrality', 'How often does an actor lie on the shortest path between two others? High-betweenness actors are brokers and gatekeepers - they control information flow between different communities. Without them, the shortest paths between many actors would be much longer.'],
+        closeness: ['Closeness Centrality', 'How quickly can an actor reach every other actor in the network? High-closeness actors are "central" in a spatial sense - they are few steps away from everyone. These actors are optimally positioned to spread information (or rumors) across the entire network.'],
+    };
+
+    document.querySelectorAll('#centrality-tabs .ctrl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#centrality-tabs .ctrl-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const type = btn.dataset.type;
+            currentCentType = type;
+            renderCentralityChart(type);
+            const ex = explains[type];
+            document.getElementById('cent-explain').innerHTML = `<h4>${ex[0]}</h4><p>${ex[1]}</p>`;
+        });
+    });
+}
+
+// =====================================================================
+// SMALL WORLD COMPARISON
+// =====================================================================
+function renderSmallWorld() {
+    if (rendered.smallworld) return;
+    rendered.smallworld = true;
+
+    const types = ['regular', 'smallworld', 'random'];
+    const ids = ['sw-regular', 'sw-smallworld', 'sw-random'];
+
+    types.forEach((type, idx) => {
+        const netData = DATA.small_world[type];
+        const container = document.getElementById(ids[idx]);
+        const size = 180;
+        const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${size} ${size}`).style('width', '100%').style('max-width', '200px').style('height', 'auto');
+
+        const xSc = d3.scaleLinear().domain([-1.2, 1.2]).range([10, size - 10]);
+        const ySc = d3.scaleLinear().domain([-1.2, 1.2]).range([10, size - 10]);
+
+        svg.selectAll('line').data(netData.links).join('line')
+            .attr('x1', d => xSc(netData.nodes[d.source].x)).attr('y1', d => ySc(netData.nodes[d.source].y))
+            .attr('x2', d => xSc(netData.nodes[d.target].x)).attr('y2', d => ySc(netData.nodes[d.target].y))
+            .attr('stroke', type === 'smallworld' ? 'rgba(0,240,255,0.35)' : 'rgba(0,240,255,0.15)')
+            .attr('stroke-width', 1);
+
+        svg.selectAll('circle').data(netData.nodes).join('circle')
+            .attr('cx', d => xSc(d.x)).attr('cy', d => ySc(d.y))
+            .attr('r', 4)
+            .attr('fill', type === 'smallworld' ? '#00f0ff' : '#1a5a7a')
+            .attr('stroke', type === 'smallworld' ? 'rgba(0,240,255,0.6)' : 'rgba(0,240,255,0.2)')
+            .attr('stroke-width', 1);
+
+        const mDiv = document.getElementById(ids[idx] + '-metrics');
+        mDiv.innerHTML = `
+            <div class="sw-metric"><span class="lbl">Clustering: </span><span class="val">${netData.clustering}</span></div>
+            <div class="sw-metric"><span class="lbl">Avg Path: </span><span class="val">${netData.avg_path ?? 'N/A'}</span></div>
+        `;
+    });
+
+    const our = DATA.small_world.our_network;
+    document.getElementById('our-sw-metrics').innerHTML = `
+        <div class="sw-metric" style="font-size:0.85rem;"><span class="lbl">Clustering Coefficient: </span><span class="val" style="color:#00f0ff;font-size:1.2rem;">${our.clustering}</span></div>
+        <div class="sw-metric" style="font-size:0.85rem;"><span class="lbl">Average Path Length: </span><span class="val" style="color:#feca57;font-size:1.2rem;">${our.avg_path}</span></div>
+    `;
+}
+
+// =====================================================================
+// DEGREE DISTRIBUTION (Log-Log)
+// =====================================================================
+function renderDegreeDist() {
+    if (rendered.degdist) return;
+    rendered.degdist = true;
+
+    const container = document.getElementById('deg-dist-viz');
+    const W = container.offsetWidth, H = container.offsetHeight;
+    const margin = { top: 20, right: 30, bottom: 50, left: 65 };
+    const iW = W - margin.left - margin.right;
+    const iH = H - margin.top - margin.bottom;
+
+    const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${W} ${H}`).style('width', '100%').style('height', '100%');
+    const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+    const ccdf = DATA.degree_dist.ccdf.filter(([k, v]) => k >= 1 && v > 0);
+    const binned = DATA.degree_dist.binned;
+    const allVals = binned.map(d => d[1]).concat(ccdf.map(d => d[1]));
+    const xMax = d3.max(ccdf, d => d[0]);
+    const yMax = d3.max(ccdf, d => d[1]);
+
+    const x = d3.scaleLog().domain([1, xMax]).range([0, iW]).nice();
+    const y = d3.scaleLog().domain([d3.min(allVals), yMax]).range([iH, 0]).nice();
+
+    g.append('g').attr('transform', `translate(0,${iH})`).call(d3.axisBottom(x).ticks(6, '~s'))
+        .selectAll('text').attr('fill', '#888').attr('font-size', '10px');
+    g.selectAll('.tick line').attr('stroke', 'rgba(255,255,255,0.08)');
+    g.selectAll('.domain').attr('stroke', 'rgba(255,255,255,0.1)');
+
+    g.append('g').call(d3.axisLeft(y).ticks(6, '.2'))
+        .selectAll('text').attr('fill', '#888').attr('font-size', '10px');
+
+    svg.append('text').attr('x', W / 2).attr('y', H - 6).attr('text-anchor', 'middle')
+        .attr('fill', '#666').attr('font-size', '11px').text('Number of Movies (log scale)');
+
+    svg.append('text').attr('transform', 'rotate(-90)').attr('x', -H / 2 + 20).attr('y', 14)
+        .attr('text-anchor', 'middle').attr('fill', '#666').attr('font-size', '11px').text('Count / P(X\u2265k) (log scale)');
+
+    g.selectAll('.bar').data(binned).join('rect')
+        .attr('x', d => {
+            const lo = d[0] / 1.25;
+            return x(Math.max(lo, 0.9));
+        })
+        .attr('width', d => x(d[0]) - x(Math.max(d[0] / 1.25, 0.9)))
+        .attr('y', d => y(d[1]))
+        .attr('height', d => iH - y(d[1]))
+        .attr('fill', 'rgba(0,240,255,0.15)')
+        .attr('stroke', 'rgba(0,240,255,0.3)')
+        .attr('stroke-width', 0.5)
+        .attr('rx', 1);
+
+    const ccdfLine = d3.line().x(d => x(d[0])).y(d => y(d[1]));
+    g.append('path').datum(ccdf).attr('d', ccdfLine)
+        .attr('fill', 'none').attr('stroke', '#00f0ff').attr('stroke-width', 2.5)
+        .attr('opacity', 0.9);
+
+    g.selectAll('.cdot').data(ccdf).join('circle')
+        .attr('cx', d => x(d[0])).attr('cy', d => y(d[1]))
+        .attr('r', 2)
+        .attr('fill', '#00f0ff').attr('opacity', 0.7)
+        .on('mouseover', function(event, d) {
+            d3.select(this).attr('r', 5).attr('fill', '#feca57');
+            tooltip.style('opacity', 1).html(`Movies: <strong>${d[0]}</strong><br>P(X&ge;k): <strong>${d[1].toFixed(4)}</strong>`)
+                .style('left', (event.pageX + 14) + 'px').style('top', (event.pageY - 10) + 'px');
+        })
+        .on('mousemove', function(event) { tooltip.style('left', (event.pageX + 14) + 'px').style('top', (event.pageY - 10) + 'px'); })
+        .on('mouseout', function() { d3.select(this).attr('r', 2).attr('fill', '#00f0ff'); tooltip.style('opacity', 0); });
+
+    if (DATA.degree_dist.power_law_fit) {
+        const fit = DATA.degree_dist.power_law_fit;
+        const lineData = d3.range(Math.log(fit.fit_x_min), Math.log(fit.fit_x_max), 0.05).map(lx => {
+            const k = Math.exp(lx);
+            const c = Math.exp(fit.slope * lx + fit.intercept);
+            return [k, c];
+        }).filter(d => d[1] > 0);
+
+        g.append('path').datum(lineData).attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1])))
+            .attr('fill', 'none').attr('stroke', '#feca57').attr('stroke-width', 2.5)
+            .attr('stroke-dasharray', '8,4').attr('opacity', 0.85);
+    }
+
+    const legend = g.append('g').attr('transform', `translate(${iW - 140}, 15)`);
+    legend.append('rect').attr('width', 14).attr('height', 14).attr('fill', 'rgba(0,240,255,0.15)').attr('stroke', 'rgba(0,240,255,0.3)');
+    legend.append('text').attr('x', 20).attr('y', 11).attr('fill', '#888').attr('font-size', '10px').text('Degree distribution');
+    legend.append('line').attr('x1', 0).attr('y1', 28).attr('x2', 14).attr('y2', 28).attr('stroke', '#00f0ff').attr('stroke-width', 2);
+    legend.append('text').attr('x', 20).attr('y', 32).attr('fill', '#888').attr('font-size', '10px').text('CCDF');
+    legend.append('line').attr('x1', 0).attr('y1', 46).attr('x2', 14).attr('y2', 46).attr('stroke', '#feca57').attr('stroke-width', 2).attr('stroke-dasharray', '4,3');
+    legend.append('text').attr('x', 20).attr('y', 50).attr('fill', '#888').attr('font-size', '10px').text('Power law fit');
+
+    if (DATA.degree_dist.power_law_exponent) {
+        document.getElementById('pl-exp').innerHTML =
+            `Power-law exponent &gamma; &asymp; <span class="hl-y">${DATA.degree_dist.power_law_exponent}</span> (CCDF tail fit, top 10%)`;
+    }
+}
+
+// =====================================================================
+// SCROLL ANIMATIONS
+// =====================================================================
+function setupScrollAnimations() {
+    // Fade in all .fade-in elements
+    gsap.utils.toArray('.fade-in').forEach(el => {
+        gsap.to(el, {
+            opacity: 1, y: 0, duration: 0.8, ease: 'power2.out',
+            scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' }
+        });
+    });
+
+    // Section nav highlighting
+    sections.forEach((id, idx) => {
+        ScrollTrigger.create({
+            trigger: `#${id}`,
+            start: 'top center',
+            end: 'bottom center',
+            onEnter: () => updateNav(idx),
+            onEnterBack: () => updateNav(idx),
+        });
+    });
+
+    // Render visualizations on scroll
+    ScrollTrigger.create({
+        trigger: '#sec-basics',
+        start: 'top 60%',
+        onEnter: renderIntroNetwork,
+    });
+
+    // ScrollTrigger.create({
+    //     trigger: '#sec-network',
+    //     start: 'top 50%',
+    //     onEnter: renderActorNetwork,
+    // });
+
+    ScrollTrigger.create({
+        trigger: '#sec-network-viz',
+        start: 'top 80%',
+        onEnter: renderActorNetwork,
+    });
+
+    ScrollTrigger.create({
+        trigger: '#sec-centrality',
+        start: 'top 60%',
+        onEnter: () => renderCentralityChart(currentCentType),
+    });
+
+    ScrollTrigger.create({
+        trigger: '#sec-smallworld',
+        start: 'top 60%',
+        onEnter: renderSmallWorld,
+    });
+
+    ScrollTrigger.create({
+        trigger: '#sec-scalefree',
+        start: 'top 60%',
+        onEnter: renderDegreeDist,
+    });
+
+    // Hero fade in
+    gsap.to('#hero .hero-content', { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out', delay: 0.5 });
+}
+
+// =====================================================================
+// START
+// =====================================================================
+init();
+</script>
+</body>
+</html>

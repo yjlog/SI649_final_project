@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+server.out.log
+server.err.log
+*.png
+*.zip
+index_iframe_backup.html
