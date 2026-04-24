@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Six Degrees of Separation | Static Submission</title>
+    <style>
+        :root {
+            --ink: #1f2933;
+            --muted: #52606d;
+            --rule: #d9e2ec;
+            --paper: #ffffff;
+            --accent: #0f609b;
+            --accent-soft: #eef6fb;
+        }
+
+        @page {
+            size: letter;
+            margin: 0.6in;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f7fa;
+            color: var(--ink);
+            font-family: Georgia, "Times New Roman", serif;
+            line-height: 1.65;
+        }
+
+        .page {
+            max-width: 8.5in;
+            margin: 0 auto;
+            padding: 0.55in;
+            background: var(--paper);
+        }
+
+        .eyebrow,
+        .meta,
+        .url-label,
+        .figure-label {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .eyebrow {
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+
+        h1,
+        h2,
+        h3 {
+            margin: 0;
+            font-weight: 700;
+            line-height: 1.15;
+        }
+
+        h1 {
+            font-size: 32px;
+            margin-bottom: 14px;
+        }
+
+        h2 {
+            font-size: 21px;
+            margin-top: 34px;
+            margin-bottom: 12px;
+        }
+
+        h3 {
+            font-size: 16px;
+            margin-top: 22px;
+            margin-bottom: 8px;
+        }
+
+        p {
+            margin: 0 0 13px;
+            font-size: 13.5px;
+        }
+
+        .dek {
+            font-size: 17px;
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
+
+        .meta {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        .url-box {
+            margin: 18px 0 26px;
+            padding: 14px 16px;
+            border: 1px solid var(--rule);
+            background: var(--accent-soft);
+            page-break-inside: avoid;
+        }
+
+        .url-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 6px;
+        }
+
+        .url-box a {
+            color: var(--ink);
+            text-decoration: none;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            word-break: break-word;
+        }
+
+        .lede {
+            font-size: 15px;
+        }
+
+        figure {
+            margin: 22px 0 26px;
+            page-break-inside: avoid;
+        }
+
+        img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 1px solid var(--rule);
+        }
+
+        figcaption {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 11.5px;
+        }
+
+        .figure-label {
+            display: inline-block;
+            margin-right: 8px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 10.5px;
+            letter-spacing: 0.05em;
+        }
+
+        .callout {
+            margin: 18px 0 22px;
+            padding: 14px 16px;
+            border-left: 4px solid var(--accent);
+            background: #f8fbfd;
+            page-break-inside: avoid;
+        }
+
+        .callout p:last-child {
+            margin-bottom: 0;
+        }
+
+        ul {
+            margin: 10px 0 14px 18px;
+            padding: 0;
+        }
+
+        li {
+            margin-bottom: 8px;
+            font-size: 13.5px;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .section {
+            border-top: 1px solid var(--rule);
+            padding-top: 22px;
+        }
+
+        .appendix {
+            margin-top: 32px;
+            padding-top: 22px;
+            border-top: 2px solid var(--ink);
+            page-break-before: auto;
+        }
+
+        .small {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        @media screen {
+            .page {
+                margin: 28px auto;
+                box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+            }
+        }
+
+        @media print {
+            body {
+                background: #fff;
+            }
+
+            .page {
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+
+            a {
+                color: inherit;
+                text-decoration: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <div class="eyebrow">Explorable Explainer | SI 649 Final Project</div>
+        <h1>Six Degrees of Separation</h1>
+        <p class="dek">How an actor collaboration network turns a familiar social idea into a measurable structure, an explorable story, and a shortest-path search tool.</p>
+        <div class="meta">Static submission page for PDF export. This document summarizes the live project and preserves representative views of the interactive experience.</div>
+
+        <section class="url-box">
+            <span class="url-label">Online Version</span>
+            <a href="https://si649-final-project.onrender.com/">https://si649-final-project.onrender.com/</a>
+        </section>
+
+        <p class="lede">The core question behind this project is simple: in a very large network, why are people still separated by so few steps? We answer that question through three connected views. The first revisits the small-world experiment. The second explains the structure of an actor collaboration network. The third lets readers search the shortest path between two actors and inspect the chain of shared films that connects them.</p>
+
+        <figure>
+            <img src="static-hero-full.png" alt="Full-page overview of the explorable article">
+            <figcaption><span class="figure-label">Overview</span>The live project is designed as a single scrolling article with integrated interactive views rather than three separate tools.</figcaption>
+        </figure>
+
+        <section class="section">
+            <h2>1. From social intuition to measurable distance</h2>
+            <p>The first section introduces the intuition behind six degrees of separation through Stanley Milgram's small-world experiment. Instead of treating the idea as a slogan, the article frames it as a network question: when individuals are embedded in overlapping communities, local choices can still produce surprisingly short global paths.</p>
+            <p>This section uses an interactive network view and staged annotations to show how a message can move through a social graph. The goal is to establish the reader's mental model before introducing the larger actor network used in the rest of the project.</p>
+
+            <figure>
+                <img src="static-part1.png" alt="Part I small-world experiment view">
+                <figcaption><span class="figure-label">Part I</span>The small-world experiment view introduces clustered local structure and the possibility of unexpectedly short routes across a network.</figcaption>
+            </figure>
+        </section>
+
+        <section class="section">
+            <h2>2. Why the actor network stays navigable</h2>
+            <p>The second section shifts from intuition to explanation. We construct a bipartite actor-movie graph from the dataset, then project it into an actor-to-actor collaboration network. Once that graph is built, we analyze it with standard network measures such as degree centrality, betweenness centrality, and closeness centrality.</p>
+            <p>The article also explains two structural ideas that matter for six degrees: the small-world property and scale-free degree distributions. Most actors have relatively few links, while a smaller number act as hubs. That imbalance shortens paths and helps connect distant parts of the graph.</p>
+
+            <figure>
+                <img src="static-part2.png" alt="Part II network analysis section">
+                <figcaption><span class="figure-label">Part II</span>The network section combines statistics, centrality views, and narrative annotations to explain why short paths emerge in a large graph.</figcaption>
+            </figure>
+
+            <div class="callout">
+                <p><strong>Main takeaway:</strong> Six degrees of separation is not just a cultural phrase. In this dataset, it emerges from a graph that is both clustered and highly uneven in connectivity, which makes long-distance traversal more efficient than raw size alone would suggest.</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>3. Turning theory into search</h2>
+            <p>The final section translates the network explanation into a concrete interaction. Readers can enter actor names and retrieve the shortest path between them, along with the movies that define each step. This makes the abstract idea of graph distance legible at the level of individual people and titles.</p>
+            <p>Because this search runs on the same underlying network described earlier in the article, it serves as both a tool and a validation step. Readers can test whether the network behaves as the earlier analysis suggests.</p>
+
+            <figure>
+                <img src="static-part3.png" alt="Part III shortest-path search section">
+                <figcaption><span class="figure-label">Part III</span>The search interface exposes the shortest-path logic directly, allowing readers to test connections between actors in the network.</figcaption>
+            </figure>
+        </section>
+
+        <section class="section">
+            <h2>Key findings</h2>
+            <ul>
+                <li>The actor collaboration network is large, but average path lengths remain short enough to make six-degree style reasoning plausible.</li>
+                <li>Central actors matter in different ways: some have many direct collaborations, while others function as bridges between otherwise distant communities.</li>
+                <li>A heavy-tailed degree distribution creates hubs, and those hubs make the network easier to navigate.</li>
+                <li>An interactive shortest-path tool helps readers move from theory to direct evidence.</li>
+            </ul>
+        </section>
+
+        <section class="appendix">
+            <h2>Appendix: Data and method</h2>
+
+            <h3>Dataset</h3>
+            <p>The project uses the <code>tmdb_5000_credits.csv</code> dataset. The data includes films and credited cast members. We parse the cast field, extract actor names, and build a network from shared film appearances.</p>
+
+            <h3>Network construction</h3>
+            <p>We first create a bipartite graph linking actors to movies. For the centrality analysis and shortest-path search, we project that structure into an actor graph where two actors are connected if they appear in the same movie. Edge weights are derived from co-appearance relationships in the processed dataset.</p>
+
+            <h3>Metrics</h3>
+            <p>The interactive analysis uses degree centrality, betweenness centrality, closeness centrality, shortest-path calculations, and distributional summaries. These metrics are computed on the actor graph and exposed through the article's interactive views and API endpoints.</p>
+
+            <h3>Implementation</h3>
+            <p>The live explorable article is implemented with HTML, CSS, JavaScript, D3.js, and GSAP ScrollTrigger. The backend is served through FastAPI, with data processing and graph analysis supported by pandas, NumPy, and NetworkX.</p>
+
+            <h3>Limitations</h3>
+            <p>This network is a collaboration graph derived from film credits, not a direct record of social ties. Co-appearance in a movie does not imply a personal relationship, and the dataset covers only a subset of film history. The results therefore illustrate structural properties of collaboration data rather than a universal model of social distance.</p>
+
+            <p class="small">Recommended Canvas artifact: export this page to PDF with the browser's Print or Save as PDF function, then submit the PDF together with the implementation files and the online URL above.</p>
+        </section>
+    </main>
+</body>
+</html>

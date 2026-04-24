@@ -5,6 +5,7 @@ This project is structured to satisfy the SI 649 narrative visualization submiss
 ## Files to submit
 
 - Online article entry point: `index.html`
+- Static PDF source page: `static_submission.html`
 - Implementation/backend: `main_merged.py`
 - Supporting source files:
   - `part1/frontend/index.html`
@@ -18,7 +19,7 @@ This project is structured to satisfy the SI 649 narrative visualization submiss
 
 1. Deploy the project and replace the placeholder online URL in `index.html`.
 2. Open the hosted page in an incognito window and verify that all interactive sections load.
-3. Save a static PDF from the browser after the final URL is filled in.
+3. Open `static_submission.html` in a browser and save it as a PDF for the static submission.
 4. Upload the PDF or clear static pointer, plus the implementation files.
 
 ## Easiest public deployment
@@ -36,3 +37,4 @@ Recommended path:
 
 - The article now includes an integrated appendix section explaining the methodology and limitations.
 - The page also includes print styles so a browser PDF export is more usable as a static submission artifact.
+- `static_submission.html` is the cleanest source for the Canvas/static PDF version because it preserves the article narrative without depending on live interaction.
